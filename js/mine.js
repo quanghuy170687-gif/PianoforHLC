@@ -19,7 +19,7 @@ export function askBuild(dialog, raw, o, onsave) {
 }
 /** Nhận một tệp. Trả về mã bài (hoặc null nếu người dùng đóng hộp chọn). */
 export async function importFile(file, { inst, dialog, note, link: yt }) {
-  if (AUDIO.test(file.name) || /^audio\//.test(file.type)) return importAudio(await file.arrayBuffer(), file.name.replace(/\.[^.]+$/, ''), { inst, dialog, note, yt });
+  if (AUDIO.test(file.name) || (/^audio\//.test(file.type) && !/midi?$/i.test(file.type) && !/\.midi?$/i.test(file.name))) return importAudio(await file.arrayBuffer(), file.name.replace(/\.[^.]+$/, ''), { inst, dialog, note, yt });
   const r = await readFile(file), sc = parseXml(r.xml, r.title), title = /^(untitled|title|score|không tên|tiêu đề)?$/i.test(sc.title.trim()) ? r.title : sc.title, id = newId();
   const kept = await scores.put({ id, inst, title, composer: sc.composer, xml: r.xml, kind: r.kind, yt, added: Date.now() }); return { id, kept };
 }
