@@ -16,6 +16,9 @@ export class Keyboard {
     const move = e => { if (!this.held.has(e.pointerId)) return; const m = at(e), o = this.held.get(e.pointerId); if (m === o) return; this.held.set(e.pointerId, m); if (o !== null && !stillHeld(o)) emit('off', o); if (m !== null) emit('on', m, vel(e, m), 'touch'); };
     const up = e => { const o = this.held.get(e.pointerId); if (this.held.delete(e.pointerId) && o !== null && !stillHeld(o)) emit('off', o); };
     el.addEventListener('pointermove', move);
+    // Safari trên iPhone phóng to khi gõ nhanh vào phím nếu không chặn ở sự kiện chạm
+    if (!wide) el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     el.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
     const unsub = onStatus(k => {

@@ -33,7 +33,7 @@ export class Player {
     this.reset(); this.raf = requestAnimationFrame(t => this.frame(t));
   }
   destroy() {
-    cancelAnimationFrame(this.raf); this.dead = true; this.unlisten(); input.remap = null; this.kb.dispose(); this.ro.disconnect();
+    cancelAnimationFrame(this.raf); this.dead = true; document.body.classList.remove('playing'); this.unlisten(); input.remap = null; this.kb.dispose(); this.ro.disconnect();
     document.removeEventListener('visibilitychange', this.vis); removeEventListener('keydown', this.keyh); piano.silence();
   }
 
@@ -82,14 +82,14 @@ export class Player {
     this.fitKeys();
     this.sheet = new Sheet(sh);
     const density = s.notes.length / n;
-    this.layout = () => { const w = sh.clientWidth, d = density > 26 ? 2 : density > 17 ? 3 : 4; return [w < 520 ? Math.min(2, d) : w < 860 ? Math.min(3, d) : d, w < 520 ? 0.62 : w < 860 ? 0.7 : 0.82]; };
+    this.layout = () => { if (innerHeight <= 500 && innerWidth > innerHeight) return [density > 26 ? 2 : density > 17 ? 3 : 4, 0.5]; const w = sh.clientWidth, d = density > 26 ? 2 : density > 17 ? 3 : 4; return [w < 520 ? Math.min(2, d) : w < 860 ? Math.min(3, d) : d, w < 520 ? 0.62 : w < 860 ? 0.7 : 0.82]; };
     const [pl, z] = this.layout();
-    this.fitSheet = () => { const m = this.sheet.meas?.filter(Boolean); if (!m?.length) return; const need = Math.max(...m.map(x => x.bottom - x.top)) + 18, bar = sh.offsetHeight - sh.clientHeight; sh.style.height = Math.round(Math.max(110, Math.min(need + bar, innerHeight * 0.36))) + 'px'; };
+    this.fitSheet = () => { const m = this.sheet.meas?.filter(Boolean); if (!m?.length) return; const need = Math.max(...m.map(x => x.bottom - x.top)) + 18, bar = sh.offsetHeight - sh.clientHeight; sh.style.height = Math.round(Math.max(80, Math.min(need + bar, innerHeight * (innerHeight <= 500 ? 0.31 : 0.36)))) + 'px'; };
     this.loaded = this.sheet.load(s, { perLine: pl, zoom: z }).then(() => { if (!this.dead) { this.fitSheet(); this.sheet.at(this.score.measures[this.range[0]].start, true); this.markLoop(); } })
       .catch(e => { console.error(e); sh.replaceChildren(h('p', { class: 'sheeterr' }, 'Không vẽ được bản nhạc này, bạn vẫn tập được với nốt rơi.')); this.sheet.osmd = null; });
     sh.addEventListener('click', e => { const i = this.sheet.meas ? this.sheet.measureAt(e) : -1; if (i >= 0) this.seek(i); });
     let lw = sh.clientWidth, tm;
-    this.ro = new ResizeObserver(() => { this.sizeCanvas(); if (Math.abs(sh.clientWidth - lw) > 8) { lw = sh.clientWidth; clearTimeout(tm); tm = setTimeout(() => { if (!this.dead) { this.sheet.relayout(...this.layout()); this.fitSheet(); this.recolor(); } }, 200); } });
+    this.ro = new ResizeObserver(() => { this.sizeCanvas(); if (Math.abs(sh.clientWidth - lw) > 8) { lw = sh.clientWidth; clearTimeout(tm); tm = setTimeout(() => { if (!this.dead) { this.fitKeys(); this.sheet.relayout(...this.layout()); this.fitSheet(); this.recolor(); } }, 200); } });
     this.ro.observe(this.mid); this.ro.observe(sh);
     this.sizeCanvas(); this.showRate();
     if (o.coach) this.buildCoach();
@@ -142,7 +142,7 @@ export class Player {
   play() {
     piano.resume(); if (!this.res.hidden || this.pos >= this.s1) this.reset();
     if (!this.active.length) { this.say('Tay này không có nốt trong đoạn đang chọn. Hãy chọn tay khác hoặc đoạn khác.'); return; }
-    this.playing = true; this.playBtn.textContent = 'Tạm dừng'; this.last = performance.now(); this.res.hidden = true;
+    this.playing = true; document.body.classList.add('playing'); this.playBtn.textContent = 'Tạm dừng'; this.last = performance.now(); this.res.hidden = true;
     const m = this.score.measures.find(x => x.start + x.len > this.beat(this.pos) + 1e-6) || this.score.measures[0];
     this.cu = beatUnit(m);
     if (this.mode === 'tempo') { // đếm vào một ô, căn đúng lưới phách kể cả khi tiếp tục giữa ô
@@ -158,7 +158,7 @@ export class Player {
     this.say('');
   }
   bpmAt(b) { let g = this.seg[0]; for (const x of this.seg) if (x.b <= b + 1e-6) g = x; return g.bpm; }
-  pause() { if (!this.playing) return; this.playing = false; this.playBtn.textContent = 'Tiếp tục'; if (this.lead && this.pos < this.countEnd) this.pos = this.countEnd; piano.silence(); for (const n of this.score.notes) if (n.on === 'sched' && n.s0 > this.pos) n.on = false; }
+  pause() { if (!this.playing) return; this.playing = false; document.body.classList.remove('playing'); this.playBtn.textContent = 'Tiếp tục'; if (this.lead && this.pos < this.countEnd) this.pos = this.countEnd; piano.silence(); for (const n of this.score.notes) if (n.on === 'sched' && n.s0 > this.pos) n.on = false; }
   say(t, k = '') { if (this.msg.textContent !== t) this.msg.textContent = t; this.msg.dataset.k = k; }
   target() { return this.groups[this.gi]; }
 
@@ -251,7 +251,7 @@ export class Player {
   recolor() { if (this.sheet.osmd) for (const n of this.active) if (n.st) this.sheet.color(n, n.st === 'hit' ? INK.ok : INK.bad); }
 
   finish() {
-    this.playing = false; piano.silence(); this.playBtn.textContent = 'Bắt đầu'; this.say('');
+    this.playing = false; document.body.classList.remove('playing'); piano.silence(); this.playBtn.textContent = 'Bắt đầu'; this.say('');
     if (this.mode === 'demo') {
       if (this.repeat) { this.reset(); this.play(); return; }
       const nx = this.opt.onresult?.({ mode: 'demo', acc: 1, pass: true, range: this.range, hands: this.hands }); this.showResult(null, nx); return;

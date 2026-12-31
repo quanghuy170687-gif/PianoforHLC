@@ -110,6 +110,9 @@ function lessonView(id) {
     body.append(h('p', { class: 'tip' }, s.text));
     const P = new Player(body, parseXml(songXml(song(s.song))), isSong ? { coach: true, id: s.song } : { mode: s.mode, hands: s.hand, rate: s.rate, id: s.song, onresult: r => (r.pass ? adv : null) });
     off.push(() => P.destroy()); globalThis.__player = P;
+    // Điện thoại xoay ngang: màn tập cao đúng bằng màn hình, nên cuộn tới để thấy cả bản nhạc lẫn bàn phím
+    const flat = matchMedia('(max-height:500px) and (orientation:landscape)'), snap = () => { if (flat.matches) setTimeout(() => P.root.isConnected && P.root.scrollIntoView({ block: 'start' }), 260); };
+    flat.addEventListener('change', snap); off.push(() => flat.removeEventListener('change', snap)); snap();
   }
   go(0);
 }
@@ -214,7 +217,10 @@ function route() {
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
-addEventListener('pointerdown', () => piano.resume(), { capture: true });
+// iPhone chỉ mở tiếng sau khi nhấc ngón tay, nên nghe cả touchend
+for (const t of ['pointerdown', 'touchend', 'click']) addEventListener(t, () => piano.resume(), { capture: true, passive: true });
+// Chặn phóng to khi chạm hai lần liền; vẫn phóng to được bằng hai ngón ở ngoài bàn phím
+addEventListener('dblclick', e => e.preventDefault());
 piano.volume = store.volume; piano.init(); route();
 // Lần trước đã cho phép thì tự nối lại đàn, không cần bấm nút mỗi lần mở trang
 if (navigator.requestMIDIAccess) midiPermission().then(s => { if (s === 'granted') connectMidi().catch(() => {}); });
