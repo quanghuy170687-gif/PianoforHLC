@@ -74,7 +74,7 @@ export class Sheet {
     }
     if (M.top !== this.lastTop || force) {
       this.lastTop = M.top;
-      const H = this.el.clientHeight, y = Math.max(0, H > (M.bottom - M.top) + 20 ? M.top - 8 : M.y - 14);
+      const H = this.el.clientHeight, fits = H >= M.bottom - M.top + 8, y = Math.max(0, fits ? M.top - 8 : Math.max(M.top - 8, M.y - 34)); // chừa chỗ cho số ngón tay phía trên khuông
       this.el.scrollTo({ top: y, behavior: force || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
     if (this.el.scrollWidth > this.el.clientWidth + 4 && (p.x < this.el.scrollLeft + 20 || p.x > this.el.scrollLeft + this.el.clientWidth - 60)) this.el.scrollLeft = p.x - 60;

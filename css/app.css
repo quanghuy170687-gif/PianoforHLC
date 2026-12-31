@@ -64,7 +64,7 @@ body[data-v=tap],body[data-v=dan]{height:100dvh;overflow:hidden}
 .rate,.rng{display:flex;align-items:center;gap:7px;white-space:nowrap;flex:none}.rate input{width:104px;accent-color:var(--red)}.rate output{min-width:142px;font-variant-numeric:tabular-nums}
 select{min-height:38px;border:1px solid #cfc6c3;border-radius:8px;background:#fff;padding:0 6px}
 .steps{display:flex;gap:6px;overflow-x:auto}.coach select{flex:none;max-width:230px}.steps button{flex:none;border:1px solid #cfc6c3;background:#fff;border-radius:8px;min-height:38px;padding:0 13px;white-space:nowrap}.steps .ok{border-color:var(--ok);color:var(--ok)}.steps .ok::before{content:"✓ "}.steps [aria-current]{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
-.sheetbox{height:clamp(150px,31dvh,300px);flex:none;overflow:auto;background:#fff;cursor:pointer;scrollbar-width:thin}
+.sheetbox{height:clamp(150px,31dvh,300px);flex:none;overflow:auto;scrollbar-gutter:stable;background:#fff;cursor:pointer;scrollbar-width:thin}
 .sheet-in{position:relative;min-height:100%}.sheet-in svg{display:block}
 .sheet-bar,.sheet-loops i{position:absolute;left:0;top:0;pointer-events:none}.sheet-bar{background:#8ec5e8;opacity:.55;border-radius:3px;mix-blend-mode:multiply;z-index:2}.sheet-loops i{background:#fdf1d8;mix-blend-mode:multiply;z-index:1}
 .sheeterr{padding:24px}

@@ -84,7 +84,7 @@ export class Player {
     const density = s.notes.length / n;
     this.layout = () => { const w = sh.clientWidth, d = density > 26 ? 2 : density > 17 ? 3 : 4; return [w < 520 ? Math.min(2, d) : w < 860 ? Math.min(3, d) : d, w < 520 ? 0.62 : w < 860 ? 0.7 : 0.82]; };
     const [pl, z] = this.layout();
-    this.fitSheet = () => { const m = this.sheet.meas?.filter(Boolean); if (!m?.length) return; const need = Math.max(...m.map(x => x.bottom - x.top)) + 18; sh.style.height = Math.round(Math.max(110, Math.min(need, innerHeight * 0.36))) + 'px'; };
+    this.fitSheet = () => { const m = this.sheet.meas?.filter(Boolean); if (!m?.length) return; const need = Math.max(...m.map(x => x.bottom - x.top)) + 18, bar = sh.offsetHeight - sh.clientHeight; sh.style.height = Math.round(Math.max(110, Math.min(need + bar, innerHeight * 0.36))) + 'px'; };
     this.loaded = this.sheet.load(s, { perLine: pl, zoom: z }).then(() => { if (!this.dead) { this.fitSheet(); this.sheet.at(this.score.measures[this.range[0]].start, true); this.markLoop(); } })
       .catch(e => { console.error(e); sh.replaceChildren(h('p', { class: 'sheeterr' }, 'Không vẽ được bản nhạc này, bạn vẫn tập được với nốt rơi.')); this.sheet.osmd = null; });
     sh.addEventListener('click', e => { const i = this.sheet.meas ? this.sheet.measureAt(e) : -1; if (i >= 0) this.seek(i); });
