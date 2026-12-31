@@ -120,17 +120,23 @@ button,.kb,.player,.lhead,.phead,.top{-webkit-user-select:none;user-select:none;
 body[data-v=tap] .top,body[data-v=bai] .top{display:none}
 .top{min-height:42px;flex-wrap:nowrap;padding-bottom:0}.top nav{order:0;width:auto}
 .phead{flex-wrap:nowrap;overflow-x:auto;padding:2px 10px;scrollbar-width:none}.phead h1{display:none}.phead .back,.lhead .back{flex:none}.phead>span{display:none}.coach{margin-left:auto;flex:none;max-width:none}
-body.playing .phead{display:none}
 .pbar{flex-wrap:nowrap;overflow-x:auto;padding:2px 10px;scrollbar-width:none}
 .play,.seg button,.tog,.steps button,.pbar select,.coach select{min-height:34px}.pbar select,.coach select{padding:0 4px;height:34px}.steps{overflow:visible}
-.player .mid{min-height:0}.kbwrap{height:clamp(84px,29dvh,130px);border-top-width:3px}
+.player .mid{min-height:0}.kbwrap{height:var(--kb);border-top-width:3px}
+:root{--kb:clamp(118px,45dvh,200px)}html:has(body[data-v=tap]),html:has(body[data-v=bai]){background:var(--deep)}
+/* bàn phím dài gần nửa màn hình. Lúc dừng, thanh chọn đoạn nằm đè lên vùng nốt rơi; lúc đang tập chỉ còn nút Dừng nổi */
+.practice,.player{position:relative}.practice .phead{position:absolute;left:0;right:0;bottom:calc(var(--kb) + 4px);z-index:6;background:var(--soft);padding:0 10px;min-height:0;height:36px;align-items:center}.practice .phead :is(button,select){min-height:32px;height:32px;padding-top:0;padding-bottom:0}
+body.playing .phead,body.playing .pbar>:not(.play),body.playing .pbar+.pbar{display:none}
+body.playing .pbar{position:absolute;left:8px;bottom:calc(var(--kb) + 8px);z-index:6;padding:0;border:0;background:none}body.playing .play{opacity:.9;min-width:0;padding:0 14px;box-shadow:0 1px 6px #0008}
+.pbar{font-size:13px;gap:7px}.play{min-width:82px}.seg button,.tog{padding:0 8px}.rate{font-size:0;gap:4px}.rate input{width:70px}.rate output{min-width:0;font-size:0}.rate output::after{content:attr(data-s);font-size:13px}
+.pbar>.tog[aria-expanded]{position:sticky;right:0;margin-left:auto}.pbar+.pbar{position:absolute;top:39px;left:0;right:0;z-index:8;padding:6px 10px;box-shadow:0 4px 12px #0005}
 .wk{padding-bottom:3px}.nm::after{display:none!important}.fg:not(:empty){width:19px;height:19px;font-size:12px;margin-bottom:2px}
-.res{position:fixed;z-index:30}.msg{top:5px;font-size:14px;padding:3px 12px}.msg[data-k=count]{font-size:40px}
+.res{position:fixed;z-index:30}.msg{top:5px;left:auto;right:8px;transform:none;font-size:13px;padding:2px 10px;max-width:60%}.msg[data-k=count]{font-size:40px;right:auto;left:50%}
 .lesson{min-height:100dvh}.lhead{flex-wrap:nowrap;padding:0 12px}.lhead h1{font-size:15px;order:0;width:auto}.back{padding:6px 0}
 .k-play .player,.k-song .player{height:100dvh}
-.lfoot{padding:4px 12px}.lfoot .cta,.lfoot .alt{min-height:38px;padding:4px 16px}
-.read{padding:8px 16px;gap:4px}.read h2{font-size:20px;margin-bottom:0}.read p{font-size:15px;margin-top:2px;line-height:1.45}.read.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
-.ask,.two .ask{font-size:24px!important}.fig svg{max-height:220px}.qnote{height:130px;padding:0 10px}
-.kbwrap.low{height:clamp(100px,34dvh,150px)}
+.lfoot{padding:3px 12px}.lfoot .cta,.lfoot .alt{min-height:34px;padding:4px 16px}
+.read{padding:4px 16px;gap:2px}.read h2{font-size:20px;margin-bottom:0}.read p{font-size:15px;margin-top:2px;line-height:1.45}.read.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.ask,.two .ask{font-size:24px!important}.qnote svg{height:104px;width:auto}.fig svg{max-height:220px}.qnote{height:112px;overflow:hidden;padding:0 10px}
+.kbwrap.low{height:clamp(104px,39dvh,180px)}
 .free .kbwrap{height:clamp(130px,48dvh,220px)}.fmid{padding:6px 16px}.fnote{font-size:32px}.fsub{min-height:0;margin-top:2px;font-size:14px}
 }

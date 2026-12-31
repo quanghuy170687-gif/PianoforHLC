@@ -6,7 +6,7 @@ const safe = s => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--'
 const assets = { 'scores/index.json': Buffer.from('[]').toString('base64') };
 for (const f of readdirSync('samples')) assets['samples/' + f] = readFileSync('samples/' + f).toString('base64');
 const inline = s => `<script>${safe(s)}</script>`;
-let html = readFileSync('index.html', 'utf8');
+let html = readFileSync('index.html', 'utf8').replace(/<link rel="(apple-touch-icon|manifest)"[^>]*>\r?\n/g, '');
 const put = (tag, text) => { if (!html.includes(tag)) throw new Error('Thiếu ' + tag); html = html.replace(tag, () => text); };
 put('<link rel="stylesheet" href="css/app.css">', `<style>${readFileSync('css/app.css', 'utf8')}</style>`);
 put('<script src="vendor/opensheetmusicdisplay.min.js"></script>', inline(readFileSync('vendor/opensheetmusicdisplay.min.js', 'utf8')));

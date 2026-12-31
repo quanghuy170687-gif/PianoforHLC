@@ -15,6 +15,7 @@ const h = (t, a = {}, ...c) => { const e = document.createElement(t); for (const
 export { h };
 
 const beatUnit = m => (m && m.unit === 8 && m.beats % 3 === 0 && m.beats > 3 ? 1.5 : 4 / (m?.unit || 4));
+const flat = () => innerHeight <= 500 && innerWidth > innerHeight; // điện thoại xoay ngang
 const isPickupBar = m => !!(m && m.start === 0 && m.len < m.beats * 4 / m.unit - 1e-3);
 
 export class Player {
@@ -82,14 +83,14 @@ export class Player {
     this.fitKeys();
     this.sheet = new Sheet(sh);
     const density = s.notes.length / n;
-    this.layout = () => { if (innerHeight <= 500 && innerWidth > innerHeight) return [density > 26 ? 2 : density > 17 ? 3 : 4, 0.5]; const w = sh.clientWidth, d = density > 26 ? 2 : density > 17 ? 3 : 4; return [w < 520 ? Math.min(2, d) : w < 860 ? Math.min(3, d) : d, w < 520 ? 0.62 : w < 860 ? 0.7 : 0.82]; };
+    this.layout = () => { if (flat()) return [density > 26 ? 2 : density > 17 ? 3 : 4, s.hands.length > 1 ? 0.5 : 0.62]; const w = sh.clientWidth, d = density > 26 ? 2 : density > 17 ? 3 : 4; return [w < 520 ? Math.min(2, d) : w < 860 ? Math.min(3, d) : d, w < 520 ? 0.62 : w < 860 ? 0.7 : 0.82]; };
     const [pl, z] = this.layout();
-    this.fitSheet = () => { const m = this.sheet.meas?.filter(Boolean); if (!m?.length) return; const need = Math.max(...m.map(x => x.bottom - x.top)) + 18, bar = sh.offsetHeight - sh.clientHeight; sh.style.height = Math.round(Math.max(80, Math.min(need + bar, innerHeight * (innerHeight <= 500 ? 0.31 : 0.36)))) + 'px'; };
+    this.fitSheet = () => { const m = this.sheet.meas?.filter(Boolean); if (!m?.length) return; const need = Math.max(...m.map(x => x.bottom - x.top)) + 18, bar = sh.offsetHeight - sh.clientHeight; sh.style.height = Math.round(flat() ? Math.min(need - 6 + bar, innerHeight * 0.32) : Math.max(110, Math.min(need + bar, innerHeight * 0.36))) + 'px'; };
     this.loaded = this.sheet.load(s, { perLine: pl, zoom: z }).then(() => { if (!this.dead) { this.fitSheet(); this.sheet.at(this.score.measures[this.range[0]].start, true); this.markLoop(); } })
       .catch(e => { console.error(e); sh.replaceChildren(h('p', { class: 'sheeterr' }, 'Không vẽ được bản nhạc này, bạn vẫn tập được với nốt rơi.')); this.sheet.osmd = null; });
     sh.addEventListener('click', e => { const i = this.sheet.meas ? this.sheet.measureAt(e) : -1; if (i >= 0) this.seek(i); });
-    let lw = sh.clientWidth, tm;
-    this.ro = new ResizeObserver(() => { this.sizeCanvas(); if (Math.abs(sh.clientWidth - lw) > 8) { lw = sh.clientWidth; clearTimeout(tm); tm = setTimeout(() => { if (!this.dead) { this.fitKeys(); this.sheet.relayout(...this.layout()); this.fitSheet(); this.recolor(); } }, 200); } });
+    let lw = sh.clientWidth, lh = innerHeight, tm;
+    this.ro = new ResizeObserver(() => { this.sizeCanvas(); if (Math.abs(innerHeight - lh) > 20) { lh = innerHeight; this.fitSheet(); } if (Math.abs(sh.clientWidth - lw) > 8) { lw = sh.clientWidth; clearTimeout(tm); tm = setTimeout(() => { if (!this.dead) { lh = innerHeight; this.fitKeys(); this.sheet.relayout(...this.layout()); this.fitSheet(); this.recolor(); } }, 200); } });
     this.ro.observe(this.mid); this.ro.observe(sh);
     this.sizeCanvas(); this.showRate();
     if (o.coach) this.buildCoach();
@@ -101,14 +102,14 @@ export class Player {
       a = 108; b = 21;
       for (const n of this.score.notes) { if (n.midi < a) a = n.midi; if (n.midi > b) b = n.midi; }
       a -= 2; b += 2;
-      const min = innerWidth < 600 ? 17 : 35; while (b - a < min) { a -= 1; if (b - a < min) b += 1; }
+      const min = innerWidth < 600 ? 17 : flat() ? 24 : 35; while (b - a < min) { a -= 1; if (b - a < min) b += 1; }
       a = Math.max(21, a); b = Math.min(108, b);
     }
     this.kb.setRange(a, b);
     this.kb.el.parentElement.classList.toggle('many', b - a > 62);
   }
   sizeCanvas() { const r = this.mid.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); this.W = r.width; this.H = r.height; this.cv.width = Math.round(r.width * d); this.cv.height = Math.round(r.height * d); this.g = this.cv.getContext('2d'); this.g.setTransform(d, 0, 0, d, 0, 0); }
-  showRate() { const cu = beatUnit(this.score.measures[0]); this.rateOut.textContent = `${Math.round(this.rate * 100)}% · ${Math.round(this.seg[0].bpm / cu * this.rate)} nhịp/phút`; }
+  showRate() { const cu = beatUnit(this.score.measures[0]); this.rateOut.textContent = `${Math.round(this.rate * 100)}% · ${Math.round(this.seg[0].bpm / cu * this.rate)} nhịp/phút`; this.rateOut.dataset.s = `${Math.round(this.rate * 100)}%`; }
   markLoop() { const full = this.range[0] === 0 && this.range[1] === this.score.measures.length - 1; this.sheet.showLoop(full ? null : this.range); }
 
   /** Đổi thiết lập; keep = giữ nguyên vị trí đang tập */
@@ -159,7 +160,7 @@ export class Player {
   }
   bpmAt(b) { let g = this.seg[0]; for (const x of this.seg) if (x.b <= b + 1e-6) g = x; return g.bpm; }
   pause() { if (!this.playing) return; this.playing = false; document.body.classList.remove('playing'); this.playBtn.textContent = 'Tiếp tục'; if (this.lead && this.pos < this.countEnd) this.pos = this.countEnd; piano.silence(); for (const n of this.score.notes) if (n.on === 'sched' && n.s0 > this.pos) n.on = false; }
-  say(t, k = '') { if (this.msg.textContent !== t) this.msg.textContent = t; this.msg.dataset.k = k; }
+  say(t, k = '') { if (this.msg.textContent !== t) this.msg.textContent = t; this.msg.dataset.k = k; clearTimeout(this.sayT); if (t && k !== 'count') this.sayT = setTimeout(() => { this.msg.textContent = ''; }, 3200); } // tự ẩn để không che nốt rơi
   target() { return this.groups[this.gi]; }
 
   frame(t) {
@@ -338,11 +339,12 @@ export class Player {
       g.fillStyle = n.st === 'miss' ? '#a33' : c[blk ? 1 : 0];
       const r = Math.min(6, w / 2, hh / 2); g.beginPath(); g.roundRect ? g.roundRect(x, y0, w, hh, r) : g.rect(x, y0, w, hh); g.fill();
       g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke();
-      if (act && w > 9 && y1 > 0) { // tên nốt và số ngón ở đầu dưới thanh
+      const vis = Math.min(y1, H) - Math.max(y0, 0); // phần thanh còn nhìn thấy
+      if (act && w > 9 && vis > 0) { // tên nốt và số ngón ở đầu dưới thanh
         const nm = store.labels === 'none' ? '' : this.nm(n.midi), fs = Math.min(15, Math.max(9, w * .52)); g.textAlign = 'center';
         g.fillStyle = blk ? '#fff' : '#0d1a05'; g.font = `700 ${fs}px "Be Vietnam Pro",system-ui,sans-serif`; const by = Math.min(y1, H) - 5;
-        if (nm && g.measureText(nm).width < w + 1 && hh > fs + 4) { g.fillText(nm, x + w / 2, by); if (hh > fs * 2 + 9 && n.finger) { g.globalAlpha *= .75; g.fillText(n.finger, x + w / 2, by - fs - 3); } }
-        else if (n.finger && hh > fs + 4) g.fillText(n.finger, x + w / 2, by);
+        if (nm && g.measureText(nm).width < w + 1 && vis > fs + 4) { g.fillText(nm, x + w / 2, by); if (vis > fs * 2 + 9 && n.finger) { g.globalAlpha *= .75; g.fillText(n.finger, x + w / 2, by - fs - 3); } }
+        else if (n.finger && vis > fs + 4) g.fillText(n.finger, x + w / 2, by);
       }
       g.globalAlpha = 1;
       const sounding = n.s0 <= p + 1e-3 && n.s1 > p + .02;
