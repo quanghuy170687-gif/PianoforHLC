@@ -5,6 +5,7 @@ const js = (await build({ entryPoints: ['js/app.js'], bundle: true, write: false
 const safe = s => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 const assets = { 'scores/index.json': Buffer.from('[]').toString('base64') };
 for (const f of readdirSync('samples', { recursive: true }).map(x => x.replaceAll('\\', '/')).filter(x => x.endsWith('.mp3'))) assets['samples/' + f] = readFileSync('samples/' + f).toString('base64');
+for (const f of ['kit.js', 'model.json', 'weights.bin', 'engine.wasm']) assets['vendor/basic-pitch/' + f] = readFileSync('vendor/basic-pitch/' + f).toString('base64');
 const inline = s => `<script>${safe(s)}</script>`;
 let html = readFileSync('index.html', 'utf8').replace(/<link rel="(apple-touch-icon|manifest)"[^>]*>\r?\n/g, '');
 const put = (tag, text) => { if (!html.includes(tag)) throw new Error('Thiếu ' + tag); html = html.replace(tag, () => text); };

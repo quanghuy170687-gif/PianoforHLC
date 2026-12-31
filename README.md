@@ -14,7 +14,7 @@ Phần mềm dạy piano và guitar tiếng Việt chạy trong trình duyệt, 
 - **Máy lên dây** và 16 hợp âm. Nghe đàn thật qua micro, hoặc chạm và vuốt trên màn hình.
 - Mã nằm trong các tệp `js/g-*.js`; bài hát và hợp âm trong `js/g-data.js`, giáo trình trong `js/g-lessons.js`.
 - Tiếng đàn: [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments), CC BY 3.0, đã cắt ngắn và nén lại.
-- Micro không phân biệt chắc chắn hai hợp âm có nhiều nốt chung và chưa chỉ ra dây bấm hỏng. Chưa tải được tab của người dùng lên.
+- Micro không phân biệt chắc chắn hai hợp âm có nhiều nốt chung và chưa chỉ ra dây bấm hỏng.
 
 ## Chạy thử trên máy
 
@@ -23,6 +23,14 @@ Bấm đúp `PianoforHLC.html` nếu bạn nhận bản một tệp. Với mã n
 ```
 npm start        # rồi mở http://localhost:8080
 ```
+
+## Học theo YouTube và chép nốt từ âm thanh
+
+- Dán link vào mục Bản nhạc (piano) hoặc Bài hát (guitar) để xem video trong trình phát nhúng chính thức, giảm tốc độ và lặp một đoạn, ngay trên phím đàn hoặc cần đàn.
+- [Chính sách của YouTube](https://developers.google.com/youtube/terms/developer-policies) không cho ứng dụng tải hoặc tách tiếng khỏi video, nên phần mềm không tự lấy nốt từ link.
+- Bài tập từng nốt lấy từ MusicXML, MIDI hoặc tệp âm thanh người dùng có quyền dùng. Âm thanh được [Basic Pitch](https://github.com/spotify/basic-pitch-ts) (Spotify, Apache 2.0) xử lý ngay trên máy, không gửi đi đâu.
+- Kết quả tốt với bản thu một cây đàn. Bản có trống, giọng hát hoặc nhiều nhạc cụ sẽ sai nhiều.
+- `vendor/basic-pitch/kit.js` đóng gói từ `kit.src.js` bằng esbuild, cùng tfjs 3.21 và bộ chạy WebAssembly.
 
 ## Đưa lên GitHub Pages
 

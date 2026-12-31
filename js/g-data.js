@@ -96,3 +96,21 @@ export function loadSong(id) {
   const o = { ...r, id, title: s.title, composer: s.composer || '', time, tempo: s.tempo || Math.round(src.tempo * 0.85), mel, chords: [...new Set(r.ev.map(e => e.ch?.name).filter(Boolean))] };
   cache.set(id, o); return o;
 }
+
+/** Xếp một bản nhạc bất kỳ lên cần đàn: dịch quãng tám cho vừa tầm, mỗi dây một nốt, ưu tiên bốn ngăn đầu. */
+export function fromScore(sc, id) {
+  if (!sc.notes.length) throw new Error('Bài này không có nốt nào.');
+  const len = sc.measures[Math.min(1, sc.measures.length - 1)].len, ms = sc.notes.map(n => n.midi), fit = o => ms.filter(m => m + o >= 40 && m + o <= 71).length, up = [0, -12, 12, -24, 24].reduce((a, b) => (fit(b) > fit(a) ? b : a));
+  const m0 = sc.measures[0], lead = m0.len < len - 1e-6 ? len - m0.len : 0, G = new Map(); for (const n of sc.notes) { const t = Math.round((n.start + lead) * 48) / 48; if (!G.has(t)) G.set(t, new Map()); G.get(t).set(n.midi + up, Math.max(n.dur, G.get(t).get(n.midi + up) || 0)); }
+  let pos = 1; const ev = [];
+  for (const [t, g] of [...G].sort((a, b) => a[0] - b[0])) {
+    let ps = [...g.keys()].filter(m => m >= 40 && m <= 76).sort((a, b) => b - a), best = null; if (!ps.length) continue;
+    const go = (i, s0, acc, cost) => { if (best && cost >= best.cost) return; if (i === ps.length) { best = { acc, cost }; return; } for (let s = s0; s <= 6; s++) { const f = ps[i] - OPEN[s]; if (f < 0 || f > 12) continue; const fs = [...acc.map(n => n.f), f].filter(Boolean); if (fs.length && Math.max(...fs) - Math.min(...fs) > 4) continue; go(i + 1, s + 1, [...acc, { s, f, midi: ps[i] }], cost + (f > 4 ? f * 1.5 : f * 0.4) + (f ? Math.abs(f - pos) * 0.3 : 0)); } };
+    for (;;) { go(0, 1, [], 0); if (best || ps.length === 1) break; ps.splice(ps.length > 2 ? ps.length - 2 : 1, 1); } // bỏ bớt nốt giữa nếu không bấm nổi
+    if (!best) continue; const fr = best.acc.map(n => n.f).filter(Boolean), base = fr.length ? Math.min(...fr) : 1, from = Math.max(...fr, 0) <= 4 ? 1 : base; if (fr.length) pos = base;
+    ev.push({ t, dur: Math.max(...g.values()), bar: Math.floor(t / len + 1e-6), ch: null, strum: '', notes: best.acc.map(n => ({ ...n, g: n.f ? Math.max(1, Math.min(4, n.f - from + 1)) : 0 })) });
+  }
+  if (!ev.length) throw new Error('Các nốt của bài này nằm ngoài tầm của guitar.');
+  const last = ev[ev.length - 1], m = sc.measures[Math.min(1, sc.measures.length - 1)];
+  return { id, ev, bars: last.bar + 1, len, time: [m.beats, m.unit], tempo: sc.tempos[0]?.bpm || 80, mel: [], chords: [], title: sc.title, composer: sc.composer || '' };
+}

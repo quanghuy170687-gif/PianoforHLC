@@ -133,6 +133,16 @@ body[data-v=gtap]{height:100dvh;overflow:hidden}.gp .kbwrap{height:clamp(180px,3
 .tstr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%}.tstr button{border:2px solid var(--line);border-radius:10px;background:#fff;padding:8px 2px;font-size:13px;color:var(--mut)}.tstr b{display:block;font-size:20px;color:var(--ink)}.tstr [aria-pressed=true]{border-color:var(--red)}.tstr .ok{border-color:var(--ok);background:#e8f5e4}
 @media(max-width:600px){.insts{grid-template-columns:minmax(0,1fr);max-height:none}.art{min-height:120px}.it>span:not(.cta){min-height:0}.gp .kbwrap{height:30dvh}.cgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px}.top nav a{padding:6px 8px}.top nav .swap{margin-left:auto}.gcd>div:first-child{padding:4px 12px;gap:4px 12px}.gcd .fsub{font-size:14px}.ghint{display:none}}
 
+/* video YouTube và tệp âm thanh */
+.ytform{display:grid;gap:10px;margin-top:20px}.ytform b{font-size:22px}.ytform .row{flex-wrap:nowrap}.ytform input,dialog .fl input:not([type=range]){flex:1;min-height:46px;border:1px solid #cfc6c3;border-radius:8px;padding:0 12px;background:#fff}.ytform .cta{flex:none}
+dialog .fl{gap:14px}dialog .fl input[type=number]{flex:0 1 130px;min-height:40px}dialog .fl input[type=text]{flex:0 1 300px;min-height:40px}
+.mini{white-space:nowrap}.recrow{margin-top:12px}.recrow .on,.ynote .on{background:var(--red);color:#fff}.busy{display:grid;gap:6px;margin-top:16px;font-weight:600}.busy progress{width:100%;height:12px;accent-color:var(--red)}
+.ytp{flex:1;display:flex;flex-direction:column}.yg{flex:1;display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:20px;padding:8px 16px 16px;align-items:start}
+.vid{aspect-ratio:16/9;width:100%;min-height:200px;max-height:calc(100dvh - 300px);background:#120606;border-radius:8px;overflow:hidden}.vid iframe{width:100%;height:100%;display:block;border:0}.vfail{height:100%;display:grid;place-content:center;justify-items:center;gap:14px;color:#fff;text-align:center;padding:16px}
+.yside{display:grid;gap:18px}.yctl{display:grid;gap:8px}.ynote{display:grid;gap:10px;justify-items:start;border-top:1px solid var(--line);padding-top:14px}.ynote h2{font-size:20px}.pick{position:relative;cursor:pointer}.pick input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.pick:focus-within{outline:3px solid #f0a53a}
+.ytp>.kbwrap{position:sticky;bottom:0}
+@media(max-width:820px){.yg{grid-template-columns:minmax(0,1fr);padding:0 0 12px}.vid{border-radius:0;max-height:none}.yside{padding:0 14px}}
+
 /* điện thoại xoay ngang */
 @media(max-height:500px) and (orientation:landscape){
 body[data-v=tap] .top,body[data-v=bai] .top,body[data-v=gtap] .top,body[data-v=g] .top{display:none}
@@ -162,4 +172,6 @@ html:has(body[data-v=gtap]),html:has(body[data-v=g]),html:has(body[data-v=chon])
 .gp .kbwrap{height:var(--kb)}.gp .mid{min-height:0}:root:has(.gp){--kb:clamp(130px,49dvh,220px)}body.playing .gp .pbar{left:auto;right:8px}.gp .msg{right:auto;left:50%;transform:translateX(-50%)}.gp .msg[data-k=count]{transform:translate(-50%,-50%)}
 .practice:has(.gp) .phead{left:auto;right:96px;top:2px;bottom:auto;height:36px;padding:0;background:var(--soft);z-index:7}.gcd .kbwrap{height:44dvh}.cgrid{display:flex;overflow-x:auto;padding:4px 12px;gap:6px;flex:none}.cgrid button{flex:none;width:70px;font-size:13px;line-height:1.2;padding:2px}.cgrid svg{max-height:62px}.gcd{flex:1;display:flex;flex-direction:column}.gcd>div:first-child{flex:1;padding:0 14px;align-items:center;flex-wrap:nowrap}.gcd .fnote{font-size:22px}
 .fig.cf svg{max-height:104px}.k-chord .read{padding:0 16px}.ghint{display:none}.k-tune .read p{margin:0}.k-tune .read h2{display:none}.k-tune .tuner{gap:4px}body[data-v=guitar] .songs:has(.tuner){padding-top:6px;padding-bottom:6px}body[data-v=guitar] .songs:has(.tuner)>h1{display:none}.tuner{margin-top:4px;gap:6px}.tuner>.cta,.tuner>.alt{min-height:36px;padding:2px 18px}.tn{font-size:22px}.tt{min-height:0}.tm{height:28px}.tstr button{padding:2px}
+body:is([data-v=yt],[data-v=gyt]) .top,.ytp .phead h1{display:none}.ytp .phead{position:absolute;right:12px;top:0;z-index:3}.yg{grid-template-columns:356px minmax(0,1fr);gap:12px;padding:0 10px 0 0}.vid{height:200px;aspect-ratio:auto;border-radius:0}.yside{padding:6px 0;gap:8px;height:200px;overflow:auto}.ytp>.kbwrap{height:calc(100dvh - 200px)}.phead .mini{flex:none}.yg{flex:none}.yctl .cnt{font-size:13px;line-height:1.35}.ynote{padding-top:8px;gap:6px}.ynote p{font-size:14px;line-height:1.4}
+.ytform b{font-size:18px}
 }

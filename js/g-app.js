@@ -6,7 +6,11 @@ import { h } from './player.js';
 import { store, save, touchDay } from './store.js';
 import { guitar, Board, hear, hearNeed, gname } from './g-board.js';
 import { GPlayer } from './g-player.js';
-import { CHORDS, GSONGS, GLEVELS, OPEN, gsong, loadSong, midiOf } from './g-data.js';
+import { CHORDS, GSONGS, GLEVELS, OPEN, loadSong, midiOf, fromScore } from './g-data.js';
+import { parseXml } from './score.js';
+import { scores } from './store.js';
+import { ACCEPT, importFile, importAudio, recorder } from './mine.js';
+import { ytBox, ytView } from './youtube.js';
 import { GCHAPTERS, GLESSONS } from './g-lessons.js';
 
 const btn = (label, fn, cls = '') => h('button', { type: 'button', class: cls, onclick: fn }, label);
@@ -34,10 +38,11 @@ const FIGS = {
 };
 
 /* ----- trang ----- */
-export function guitarView(k, { app, later, toast }) {
+export function guitarView(k, { app, later, toast, dialog, rebuild }) {
   later(() => { guitar.silence(); }); guitar.load();
   const quiet = cb => { const f = hear(() => [], cb || (() => {})); return f; };
   if (k === 'guitar') return path(); if (/^g-\d/.test(k)) return lesson(k); if (k.startsWith('gtap-')) return practice(k.slice(5));
+  if (k.startsWith('gyt-')) return ytView(k, k.slice(4), 'guitar', { app, later, dialog, toast }, el => { const B = new Board(el, { maxFret: 5 }), off = quiet(); return () => { off(); B.dispose(); }; });
   if (k === 'guitar-bai') return songs(); if (k === 'guitar-hop-am') return chords(); if (k === 'guitar-len-day') { const b = h('div', { class: 'wrap songs' }, h('h1', {}, 'Lên dây')); app.append(b); return later(tuner(b)); }
   return path();
 
@@ -51,12 +56,16 @@ export function guitarView(k, { app, later, toast }) {
   }
 
   function songs() {
-    app.append(h('div', { class: 'wrap songs' }, h('h1', {}, 'Bài hát cho guitar'), ...Object.entries(GLEVELS).map(([lv, t]) => h('section', {}, h('h2', {}, t), h('ul', { class: 'list' }, ...GSONGS.filter(s => !s.hidden && s.level === +lv).map(s => h('li', {}, link(s.title, '#gtap-' + s.id), h('span', {}, [s.composer, loadSong(s.id).chords.join(' ')].filter(Boolean).join(' · ')), h('span', { class: 'cnt' }, store.gbest?.[s.id] ? `tốt nhất ${store.gbest[s.id]}%` : ''))))))));
+    const note = h('div'), mine = h('div'), open = r => { if (!r) return; if (!r.kept) toast('Trình duyệt không cho lưu lâu dài, bài chỉ giữ tới khi đóng trang.'); location.hash = 'gtap-' + r.id; }, bad = e => { console.error(e); note.replaceChildren(h('p', { class: 'err' }, e.scan ? 'Chưa đọc được PDF và ảnh cho guitar.' : e.message)); };
+    const inp = h('input', { type: 'file', accept: ACCEPT, onchange: async () => { const f = inp.files[0]; inp.value = ''; if (f) try { open(await importFile(f, { inst: 'guitar', dialog, note })); } catch (e) { bad(e); } } });
+    const rec = recorder(async b => { try { open(await importAudio(b, 'Bản thu của tôi', { inst: 'guitar', dialog, note })); } catch (e) { bad(e); } }, bad); later(() => rec.stopRec());
+    const drawMine = async () => { const a = (await scores.all()).filter(s => s.inst === 'guitar'); mine.replaceChildren(...(a.length ? [h('h2', {}, 'Bài của bạn'), h('ul', { class: 'list' }, ...a.map(s => { let armed = false; const d = btn('Xóa', async () => { if (!armed) { armed = true; d.textContent = 'Bấm lần nữa để xóa'; setTimeout(() => { armed = false; d.textContent = 'Xóa'; }, 3000); return; } await scores.del(s.id); drawMine(); }, 'mini'); return h('li', {}, link(s.title, '#gtap-' + s.id), h('span', {}, s.composer || ''), h('span', { class: 'cnt' }, d)); }))] : [])); }; drawMine();
+    app.append(h('div', { class: 'wrap songs' }, h('h1', {}, 'Bài hát cho guitar'), ytBox('guitar'), h('label', { class: 'drop' }, h('b', {}, 'Tải bài của bạn lên'), h('span', {}, 'Bản nhạc MusicXML, MIDI, hoặc tệp âm thanh (MP3, M4A, WAV). Máy tự xếp nốt lên cần đàn.'), inp), h('div', { class: 'row recrow' }, rec, h('span', { class: 'cnt' }, 'Hoặc thu tiếng đàn bằng micro để máy chép lại.')), note, mine, ...Object.entries(GLEVELS).map(([lv, t]) => h('section', {}, h('h2', {}, t), h('ul', { class: 'list' }, ...GSONGS.filter(s => !s.hidden && s.level === +lv).map(s => h('li', {}, link(s.title, '#gtap-' + s.id), h('span', {}, [s.composer, loadSong(s.id).chords.join(' ')].filter(Boolean).join(' · ')), h('span', { class: 'cnt' }, store.gbest?.[s.id] ? `tốt nhất ${store.gbest[s.id]}%` : ''))))))));
   }
 
-  function practice(id) {
-    const s = loadSong(id); if (!s) return songs(); touchDay();
-    const box = h('div', { class: 'practice' }, h('div', { class: 'phead' }, link('← Bài hát', '#guitar-bai', 'back'), h('h1', {}, s.title), h('span', {}, s.composer), h('div', { class: 'ghint' }, s.chords.length ? `Hợp âm: ${s.chords.join(', ')}` : ''))); app.append(box);
+  async function practice(id) {
+    let s = loadSong(id), u; if (!s) { u = await scores.get(id); if (location.hash.slice(1) !== k) return; if (!u) return songs(); try { s = fromScore(parseXml(u.xml, u.title), id); s.title = u.title; } catch (e) { console.error(e); app.append(h('div', { class: 'wrap songs' }, h('p', { class: 'err' }, e.message), link('Về danh sách bài hát', '#guitar-bai'))); return; } } touchDay();
+    const box = h('div', { class: 'practice' }, h('div', { class: 'phead' }, link('← Bài hát', '#guitar-bai', 'back'), h('h1', {}, s.title), h('span', {}, s.composer), u?.raw ? btn('Chỉnh lại', () => rebuild(u), 'mini') : null, u?.yt ? link('Xem video', '#gyt-' + u.yt, 'back') : null, h('div', { class: 'ghint' }, s.chords.length ? `Hợp âm: ${s.chords.join(', ')}` : ''))); app.append(box);
     const P = new GPlayer(box, s, { mode: 'demo' }); later(() => P.destroy()); globalThis.__gp = P;
   }
 

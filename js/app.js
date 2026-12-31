@@ -3,10 +3,12 @@ import { input, listen, onStatus, notifyStatus, connectMidi, midiPermission, sta
 import { Keyboard } from './keyboard.js';
 import { Player, h } from './player.js';
 import { Sheet } from './sheet.js';
-import { parseXml, songXml, readFile, noteName, chord, unpackMxl, midiToXml, decodeText } from './score.js';
+import { parseXml, songXml, noteName, chord, unpackMxl, midiToXml, decodeText } from './score.js';
 import { SONGS, song, LEVELS } from './songs.js';
 import { CHAPTERS, LESSONS, lesson } from './lessons.js';
 import { store, save, scores, touchDay } from './store.js';
+import { ACCEPT, askBuild, importFile, importAudio, recorder } from './mine.js';
+import { ytBox, ytView } from './youtube.js';
 import { guitarView, guitarDevices, guitarSvg, gdone, gnext, gcount } from './g-app.js';
 
 const app = document.getElementById('app'), dlg = document.getElementById('dlg');
@@ -131,25 +133,24 @@ function lessonView(id) {
 /* ---------- Danh sách bản nhạc ---------- */
 let repoList;
 async function songsView() {
-  const inp = h('input', { type: 'file', id: 'file', accept: '.musicxml,.xml,.mxl,.mid,.midi,.pdf,.png,.jpg,.jpeg', multiple: true, onchange: () => take([...inp.files]) });
-  const drop = h('label', { class: 'drop', for: 'file' }, h('b', {}, 'Tải bản nhạc lên'), h('span', {}, 'Kéo tệp vào đây hoặc bấm để chọn. Đọc trực tiếp MusicXML (.musicxml, .xml, .mxl) và MIDI (.mid).'), inp);
+  const inp = h('input', { type: 'file', id: 'file', accept: ACCEPT + ',.pdf,.png,.jpg,.jpeg', multiple: true, onchange: () => take([...inp.files]) });
+  const drop = h('label', { class: 'drop', for: 'file' }, h('b', {}, 'Tải bản nhạc lên'), h('span', {}, 'Kéo tệp vào đây hoặc bấm để chọn. Đọc MusicXML, MIDI, và tệp âm thanh (MP3, M4A, WAV). Với tệp âm thanh, máy tự nghe rồi chép thành nốt.'), inp);
   for (const t of ['dragover', 'dragleave', 'drop']) drop.addEventListener(t, e => { e.preventDefault(); drop.classList.toggle('over', t === 'dragover'); if (t === 'drop') take([...e.dataTransfer.files]); });
+  const rec = recorder(async b => { try { const r = await importAudio(b, 'Bản thu của tôi', { inst: 'piano', dialog, note }); if (r) location.hash = 'tap-' + r.id; } catch (e) { note.replaceChildren(h('p', { class: 'err' }, e.message)); } }, e => toast(e.message)); later(() => rec.stopRec());
   const mine = h('div'), repo = h('div'), note = h('div');
   const row = (href, title, sub, extra) => h('li', {}, link(title, href), h('span', {}, sub || ''), extra || '');
-  app.append(h('div', { class: 'wrap songs' }, h('h1', {}, 'Bản nhạc'), drop, note, mine, repo,
+  app.append(h('div', { class: 'wrap songs' }, h('h1', {}, 'Bản nhạc'), ytBox('piano'), drop, h('div', { class: 'row recrow' }, rec, h('span', { class: 'cnt' }, 'Hoặc thu tiếng đàn bằng micro để máy chép lại.')), note, mine, repo,
     ...Object.entries(LEVELS).map(([k, l]) => h('section', {}, h('h2', {}, l), h('ul', { class: 'list' }, ...SONGS.filter(s => !s.hidden && s.level === +k).map(s => row('#tap-' + s.id, s.title, s.composer, prog(s.id))))))));
   function prog(id) { const c = Object.keys(store.coach[id] || {}).length; return h('span', { class: 'cnt' }, c ? `đã xong ${c} bước` : ''); }
   async function drawMine() {
-    const all = await scores.all();
+    const all = (await scores.all()).filter(s => s.inst !== 'guitar');
     mine.replaceChildren(...(all.length ? [h('h2', {}, 'Bản nhạc của bạn'), h('ul', { class: 'list' }, ...all.map(s => { let armed = false; const d = btn('Xóa', async () => { if (!armed) { armed = true; d.textContent = 'Bấm lần nữa để xóa'; setTimeout(() => { armed = false; d.textContent = 'Xóa'; }, 3000); return; } await scores.del(s.id); delete store.coach[s.id]; save(); drawMine(); }, 'mini'); return row('#tap-' + s.id, s.title, s.composer, h('span', { class: 'cnt' }, prog(s.id), d)); }))] : []));
   }
   async function take(files) {
     note.replaceChildren(); let lastId, scan = false;
     for (const f of files) {
       try {
-        const r = await readFile(f), sc = parseXml(r.xml, r.title), id = 'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e3);
-        const title = /^(untitled|title|score|không tên|tiêu đề)?$/i.test(sc.title.trim()) ? r.title : sc.title;
-        const kept = await scores.put({ id, title, composer: sc.composer, xml: r.xml, kind: r.kind, added: Date.now() });
+        const r = await importFile(f, { inst: 'piano', dialog, note }); if (!r) continue; const { id, kept } = r;
         if (!kept) toast('Trình duyệt không cho lưu lâu dài, bản nhạc chỉ giữ tới khi đóng trang.');
         lastId = id;
       } catch (e) { if (e.scan) scan = true; else { console.error(e); note.append(h('p', { class: 'err' }, `${f.name}: ${e.message}`)); } }
@@ -170,7 +171,7 @@ const scanHelp = () => h('div', { class: 'scan' }, h('h2', {}, 'PDF và ảnh c�
 
 async function practice(id) {
   const box = h('div', { class: 'practice' }); app.append(box);
-  let sc, key = id;
+  let sc, key = id, rec;
   try {
     if (id.startsWith('kho-')) {
       repoList ||= JSON.parse(new TextDecoder().decode(await asset('scores/index.json')));
@@ -178,13 +179,16 @@ async function practice(id) {
       key = 'kho-' + r.file; const b = new Uint8Array(await asset('scores/' + r.file.split('/').map(encodeURIComponent).join('/')));
       sc = parseXml(/\.midi?$/i.test(r.file) ? midiToXml(b, r.title) : b[0] === 0x50 && b[1] === 0x4b ? unpackMxl(b) : decodeText(b), r.title, { scanned: r.scanned }); if (/^(untitled|title|score)?$/i.test(sc.title)) sc.title = r.title;
     } else if (song(id)) sc = parseXml(songXml(song(id)));
-    else { const u = await scores.get(id); if (!u) throw new Error('Không tìm thấy bản nhạc này trong trình duyệt. Có thể bạn đã xóa hoặc đang dùng máy khác.'); sc = parseXml(u.xml, u.title); sc.title = u.title; if (u.kind === 'midi') sc.warnings.push('Tệp MIDI không ghi cách trình bày khuông nhạc, nên bản nhạc này do phần mềm tự dựng và có thể khác sách.'); }
+    else { const u = await scores.get(id); if (!u) throw new Error('Không tìm thấy bản nhạc này trong trình duyệt. Có thể bạn đã xóa hoặc đang dùng máy khác.'); sc = parseXml(u.xml, u.title); sc.title = u.title; if (u.raw) { rec = u; sc.warnings.push('Bài này do máy nghe rồi chép lại, nên có thể thừa, thiếu nốt hoặc sai nhịp. Nếu nhịp sai, bấm Chỉnh lại.'); } if (u.kind === 'midi') sc.warnings.push('Tệp MIDI không ghi cách trình bày khuông nhạc, nên bản nhạc này do phần mềm tự dựng và có thể khác sách.'); }
   } catch (e) { console.error(e); box.append(h('div', { class: 'wrap' }, h('p', { class: 'err' }, e.message), link('Về danh sách bản nhạc', '#ban-nhac'))); return; }
   if (!box.isConnected) return;
   touchDay();
-  const host = h('div', { class: 'phead' }, link('← Bản nhạc', '#ban-nhac', 'back'), h('h1', {}, sc.title), h('span', {}, sc.composer), sc.warnings.length ? btn('Lưu ý', () => dialog('Lưu ý về bản nhạc', ...sc.warnings.map(w => h('p', {}, w))), 'mini') : ''); box.append(host);
+  const host = h('div', { class: 'phead' }, link('← Bản nhạc', '#ban-nhac', 'back'), h('h1', {}, sc.title), h('span', {}, sc.composer), sc.warnings.length ? btn('Lưu ý', () => dialog('Lưu ý về bản nhạc', ...sc.warnings.map(w => h('p', {}, w))), 'mini') : '', rec ? btn('Chỉnh lại', () => rebuild(rec), 'mini') : '', rec?.yt ? link('Xem video', '#yt-' + rec.yt, 'back') : ''); box.append(host);
   const P = new Player(box, sc, { coach: true, id: key, coachHost: host }); later(() => P.destroy()); globalThis.__player = P;
 }
+
+const rebuild = u => askBuild(dialog, u.raw, { ...u.opt, title: u.title }, async (r, opt) => { await scores.put({ ...u, title: opt.title, xml: r.xml, opt }); delete store.coach[u.id]; save(); setTimeout(route); });
+function youtube(k) { ytView(k, k.slice(3), 'piano', { app, later, dialog, toast }, el => { const d = h('div'); el.append(d); const K = new Keyboard(d, { from: innerWidth < 600 ? 60 : 48, to: innerWidth < 600 ? 77 : 84, labels: store.labels, pc: true }); const off = listen(e => { K.press(e.midi, e.type === 'on'); e.type === 'on' ? K.mark(e.midi, e.midi < 60 ? 'L' : 'R') : K.unmark(e.midi); }); return () => { off(); K.dispose(); }; }); }
 
 /* ---------- Đàn tự do ---------- */
 function free() {
@@ -222,14 +226,14 @@ onStatus(devLabel);
 /* ---------- Điều hướng ---------- */
 const NAV = { piano: [['hoc', 'Lộ trình'], ['ban-nhac', 'Bản nhạc'], ['dan-tu-do', 'Đàn tự do']], guitar: [['guitar', 'Lộ trình'], ['guitar-bai', 'Bài hát'], ['guitar-hop-am', 'Hợp âm'], ['guitar-len-day', 'Lên dây']], '': [] };
 function route() {
-  cleanup.forEach(f => f()); cleanup = []; app.textContent = ''; piano.silence();
+  cleanup.forEach(f => f()); cleanup = []; if (dlg.open) dlg.close(); app.textContent = ''; piano.silence();
   const k = decodeURIComponent(location.hash.slice(1)) || 'chon-dan';
-  inst = k === 'chon-dan' ? '' : /^g(uitar|tap|-)/.test(k) ? 'guitar' : 'piano';
+  inst = k === 'chon-dan' ? '' : /^g(uitar|tap|yt|-)/.test(k) ? 'guitar' : 'piano';
   document.querySelector('.top nav').replaceChildren(...NAV[inst].map(([v, l]) => link(l, '#' + v)), ...(inst ? [link('Đổi đàn', '#chon-dan', 'swap')] : []));
   document.getElementById('devbtn').hidden = !inst; devLabel();
-  document.querySelectorAll('.top nav a').forEach(a => { const v = a.hash.slice(1); a.toggleAttribute('aria-current', v === k || (v === 'hoc' && k.startsWith('bai-')) || (v === 'ban-nhac' && k.startsWith('tap-')) || (v === 'guitar' && k.startsWith('g-')) || (v === 'guitar-bai' && k.startsWith('gtap-'))); });
+  document.querySelectorAll('.top nav a').forEach(a => { const v = a.hash.slice(1); a.toggleAttribute('aria-current', v === k || (v === 'hoc' && k.startsWith('bai-')) || (v === 'ban-nhac' && /^(tap|yt)-/.test(k)) || (v === 'guitar' && k.startsWith('g-')) || (v === 'guitar-bai' && /^g(tap|yt)-/.test(k))); });
   document.body.dataset.v = k.split('-')[0];
-  if (inst === 'guitar') guitarView(k, { app, later, toast }); else if (!inst) choose(); else if (k.startsWith('bai-')) lessonView(k); else if (k.startsWith('tap-')) practice(k.slice(4)); else if (k === 'ban-nhac') songsView(); else if (k === 'dan-tu-do') free(); else home();
+  if (inst === 'guitar') guitarView(k, { app, later, toast, dialog, rebuild }); else if (!inst) choose(); else if (k.startsWith('bai-')) lessonView(k); else if (k.startsWith('tap-')) practice(k.slice(4)); else if (k.startsWith('yt-')) youtube(k); else if (k === 'ban-nhac') songsView(); else if (k === 'dan-tu-do') free(); else home();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
