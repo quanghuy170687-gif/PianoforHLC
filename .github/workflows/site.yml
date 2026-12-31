@@ -1,0 +1,49 @@
+name: Nhận dạng bản nhạc và đăng trang
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+env:
+  AUDIVERIS_URL: https://github.com/Audiveris/audiveris/releases/download/5.10.2/Audiveris-5.10.2-ubuntu24.04-x86_64.deb
+  AUDIVERIS_SHA: cadb9fafc0be228718c2fbef2e802e04787241150398714251b00c51e31b5198
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Có PDF hoặc ảnh mới không
+        id: scan
+        run: |
+          node -e '
+          const fs=require("fs"),p=require("path");const f=fs.readdirSync("scores"),st=x=>p.basename(x,p.extname(x));
+          const done=f.filter(x=>/\.(musicxml|xml|mxl|midi?)$/i.test(x)).map(st);
+          const need=f.some(x=>/\.(pdf|png|jpe?g|tiff?)$/i.test(x)&&!done.some(d=>d===st(x)||d.startsWith(st(x)+" - phần ")));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,"need="+need+"\n")'
+      - name: Cài Audiveris
+        if: steps.scan.outputs.need == 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fontconfig libxi6 libxtst6 libxrender1
+          curl -fsSL -o "$RUNNER_TEMP/a.deb" "$AUDIVERIS_URL"
+          echo "$AUDIVERIS_SHA  $RUNNER_TEMP/a.deb" | sha256sum -c -
+          dpkg-deb -x "$RUNNER_TEMP/a.deb" "$RUNNER_TEMP/aud"
+          echo "AUDIVERIS=$RUNNER_TEMP/aud/opt/audiveris/bin/Audiveris" >> "$GITHUB_ENV"
+      - name: Nhận dạng và lập danh sách
+        run: node tools/convert.mjs && node tests/songs.test.mjs
+      - name: Lưu kết quả vào kho
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add scores
+          git diff --cached --quiet || { git commit -m "Cập nhật bản nhạc nhận dạng tự động"; git push || (git pull --rebase && git push); }
+      - name: Gom tệp của trang
+        run: |
+          mkdir _site && cp -r index.html css js vendor samples scores _site/
+          find _site/scores -type f -regextype posix-extended -iregex '.*\.(pdf|png|jpe?g|tiff?)' -delete
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: _site }
+      - id: deploy
+        uses: actions/deploy-pages@v5

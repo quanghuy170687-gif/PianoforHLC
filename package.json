@@ -1,0 +1,12 @@
+{
+  "name": "pianoforhlc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx http-server -c-1 -p 8080",
+    "scores": "node tools/convert.mjs",
+    "build:single": "node tools/build-single.mjs",
+    "test": "node tests/songs.test.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}
