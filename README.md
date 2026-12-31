@@ -1,11 +1,20 @@
 # PianoforHLC
 
-Phần mềm dạy piano tiếng Việt chạy trong trình duyệt, không cần máy chủ.
+Phần mềm dạy piano và guitar tiếng Việt chạy trong trình duyệt, không cần máy chủ. Màn hình đầu cho chọn loại đàn.
 
 - **Lộ trình**: 7 chương, 29 bài, từ tư thế ngồi tới Menuet Sol trưởng và Für Elise.
 - **Bản nhạc**: bài có sẵn và bài bạn tải lên. Bản nhạc ở trên, nốt rơi ở giữa, bàn phím ở dưới (tối đa 88 phím). Tay phải xanh lá, tay trái xanh dương, có số ngón tay.
 - **Ba chế độ**: Nghe mẫu, Chờ bấm đúng, Theo nhịp (có chấm điểm và nhận xét). Thanh "Đoạn" chia bài thành từng bốn ô nhịp và dẫn qua từng bước.
 - **Bốn cách bấm phím**: chạm màn hình hoặc chuột, bàn phím máy tính, đàn điện qua MIDI, đàn cơ qua micro.
+
+### Guitar
+
+- **Lộ trình**: 5 chương, 19 bài, từ cầm đàn, lên dây, đọc tab tới đệm hát, điệu valse, rải ngón và hợp âm chặn.
+- **Màn tập**: tab chạy ngang ở trên, cần đàn chỉ chỗ bấm và số ngón ở dưới. Có Nghe mẫu, Chờ gảy đúng, Theo nhịp.
+- **Máy lên dây** và 16 hợp âm. Nghe đàn thật qua micro, hoặc chạm và vuốt trên màn hình.
+- Mã nằm trong các tệp `js/g-*.js`; bài hát và hợp âm trong `js/g-data.js`, giáo trình trong `js/g-lessons.js`.
+- Tiếng đàn: [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments), CC BY 3.0, đã cắt ngắn và nén lại.
+- Micro không phân biệt chắc chắn hai hợp âm có nhiều nốt chung và chưa chỉ ra dây bấm hỏng. Chưa tải được tab của người dùng lên.
 
 ## Chạy thử trên máy
 

@@ -7,14 +7,25 @@ import { parseXml, songXml, readFile, noteName, chord, unpackMxl, midiToXml, dec
 import { SONGS, song, LEVELS } from './songs.js';
 import { CHAPTERS, LESSONS, lesson } from './lessons.js';
 import { store, save, scores, touchDay } from './store.js';
+import { guitarView, guitarDevices, guitarSvg, gdone, gnext, gcount } from './g-app.js';
 
 const app = document.getElementById('app'), dlg = document.getElementById('dlg');
-let cleanup = [];
+let cleanup = [], inst = '';
 const nm = m => noteName(m, store.labels === 'none' ? 'solfa' : store.labels);
 const btn = (label, fn, cls = '') => h('button', { type: 'button', class: cls, onclick: fn }, label);
 const link = (label, href, cls = '') => h('a', { href, class: cls }, label);
 let tt; const toast = t => { const e = document.getElementById('toast'); e.textContent = t; e.className = 'on'; clearTimeout(tt); tt = setTimeout(() => (e.className = ''), 4200); };
 const later = fn => cleanup.push(fn);
+
+/* ---------- Màn hình đầu: chọn loại đàn ---------- */
+function choose() {
+  const n = LESSONS.filter(l => store.done[l.id]).length, nx = LESSONS.find(l => !store.done[l.id]) || LESSONS[LESSONS.length - 1], g = gdone();
+  const keys = '<svg viewBox="0 0 480 148" aria-hidden="true">' + Array.from({ length: 10 }, (_, i) => `<rect x="${i * 48 + 1}" y="0" width="46" height="146" rx="5" fill="#fff"/>`).join('') + [0, 1, 3, 4, 5, 7, 8].map(i => `<rect x="${i * 48 + 33}" y="0" width="29" height="90" rx="3" fill="#17110f"/>`).join('') + '</svg>';
+  const card = (cls, href, title, text, done, total, next, art) => { const a = h('span', { class: 'art' }); a.innerHTML = art; return h('a', { class: 'inst ' + cls, href }, a, h('span', { class: 'it' }, h('b', {}, title), h('span', {}, done ? `Đã học ${done} trên ${total} bài. Tiếp theo: ${next}` : text), h('span', { class: 'cta' }, done ? 'Học tiếp' : `Học ${title.toLowerCase()}`))); };
+  app.append(h('div', { class: 'choose' }, h('h1', {}, 'Hôm nay bạn học đàn nào?'), h('div', { class: 'insts' },
+    card('pn', '#hoc', 'Piano', `${LESSONS.length} bài, từ phím đầu tiên tới Für Elise. Mở được bản nhạc của bạn.`, n, LESSONS.length, nx.title, keys),
+    card('gt', '#guitar', 'Guitar', `${gcount} bài: lên dây, đọc tab, hợp âm, đệm hát và rải ngón.`, g, gcount, gnext().title, guitarSvg()))));
+}
 
 /* ---------- Trang chủ: lộ trình ---------- */
 function home() {
@@ -202,18 +213,23 @@ function devices(err = '') {
 function settings() {
   const sel = h('select', { id: 'lab', onchange: () => { store.labels = sel.value; save(); notifyStatus('labels'); } }, ...[['solfa', 'Đô Rê Mi'], ['abc', 'C D E'], ['none', 'Không hiện']].map(([v, l]) => h('option', { value: v }, l))); sel.value = store.labels;
   let armed = false; const wipe = btn('Xóa tiến độ học', () => { if (!armed) { armed = true; wipe.textContent = 'Bấm lần nữa để xóa'; return; } Object.assign(store, { done: {}, coach: {}, days: [] }); save(); dlg.close(); route(); toast('Đã xóa tiến độ. Bản nhạc của bạn vẫn còn.'); }, 'alt');
-  dialog('Cài đặt', h('label', { class: 'fl' }, 'Tên nốt', sel), h('label', { class: 'fl' }, 'Âm lượng', h('input', { type: 'range', min: 0, max: 100, value: store.volume * 100, oninput: e => { store.volume = e.target.value / 100; piano.setVolume(store.volume); save(); }, onchange: () => { piano.resume(); piano.on(60, 0.7, 0, 0.6); } })), h('div', { class: 'row' }, wipe), h('p', { class: 'cnt' }, 'Tiến độ và bản nhạc chỉ lưu trong trình duyệt này. Tiếng đàn: Salamander Grand Piano, Alexander Holm (CC BY 3.0).'));
+  dialog('Cài đặt', h('label', { class: 'fl' }, 'Tên nốt', sel), h('label', { class: 'fl' }, 'Âm lượng', h('input', { type: 'range', min: 0, max: 100, value: store.volume * 100, oninput: e => { store.volume = e.target.value / 100; piano.setVolume(store.volume); save(); }, onchange: () => { piano.resume(); piano.on(60, 0.7, 0, 0.6); } })), h('div', { class: 'row' }, wipe), h('p', { class: 'cnt' }, 'Tiến độ và bản nhạc chỉ lưu trong trình duyệt này. Tiếng đàn: Salamander Grand Piano, Alexander Holm (CC BY 3.0). Tiếng guitar: tonejs-instruments, Nicholaus Brosowsky (CC BY 3.0).'));
 }
-document.getElementById('devbtn').onclick = () => devices(); document.getElementById('setbtn').onclick = settings;
-onStatus(k => { const b = document.getElementById('devbtn'); b.textContent = input.mic ? 'Đang nghe micro' : input.midiNames.length ? 'Đã nối đàn' : 'Kết nối đàn'; b.classList.toggle('live', input.mic || input.midiNames.length > 0); if (k === 'octave') toast(`Phím A đang là nốt ${nm(input.octave)}${Math.floor(input.octave / 12) - 1}`); });
+document.getElementById('devbtn').onclick = () => (inst === 'guitar' ? guitarDevices(dialog) : devices()); document.getElementById('setbtn').onclick = settings;
+const devLabel = k => { const b = document.getElementById('devbtn'); b.textContent = input.mic ? 'Đang nghe micro' : inst === 'guitar' ? 'Bật micro' : input.midiNames.length ? 'Đã nối đàn' : 'Kết nối đàn'; b.classList.toggle('live', input.mic || (inst !== 'guitar' && input.midiNames.length > 0)); if (k === 'octave') toast(`Phím A đang là nốt ${nm(input.octave)}${Math.floor(input.octave / 12) - 1}`); };
+onStatus(devLabel);
 
 /* ---------- Điều hướng ---------- */
+const NAV = { piano: [['hoc', 'Lộ trình'], ['ban-nhac', 'Bản nhạc'], ['dan-tu-do', 'Đàn tự do']], guitar: [['guitar', 'Lộ trình'], ['guitar-bai', 'Bài hát'], ['guitar-hop-am', 'Hợp âm'], ['guitar-len-day', 'Lên dây']], '': [] };
 function route() {
   cleanup.forEach(f => f()); cleanup = []; app.textContent = ''; piano.silence();
-  const k = decodeURIComponent(location.hash.slice(1)) || 'hoc';
-  document.querySelectorAll('.top nav a').forEach(a => { const v = a.hash.slice(1); a.toggleAttribute('aria-current', v === k || (v === 'hoc' && k.startsWith('bai-')) || (v === 'ban-nhac' && k.startsWith('tap-'))); });
+  const k = decodeURIComponent(location.hash.slice(1)) || 'chon-dan';
+  inst = k === 'chon-dan' ? '' : /^g(uitar|tap|-)/.test(k) ? 'guitar' : 'piano';
+  document.querySelector('.top nav').replaceChildren(...NAV[inst].map(([v, l]) => link(l, '#' + v)), ...(inst ? [link('Đổi đàn', '#chon-dan', 'swap')] : []));
+  document.getElementById('devbtn').hidden = !inst; devLabel();
+  document.querySelectorAll('.top nav a').forEach(a => { const v = a.hash.slice(1); a.toggleAttribute('aria-current', v === k || (v === 'hoc' && k.startsWith('bai-')) || (v === 'ban-nhac' && k.startsWith('tap-')) || (v === 'guitar' && k.startsWith('g-')) || (v === 'guitar-bai' && k.startsWith('gtap-'))); });
   document.body.dataset.v = k.split('-')[0];
-  if (k.startsWith('bai-')) lessonView(k); else if (k.startsWith('tap-')) practice(k.slice(4)); else if (k === 'ban-nhac') songsView(); else if (k === 'dan-tu-do') free(); else home();
+  if (inst === 'guitar') guitarView(k, { app, later, toast }); else if (!inst) choose(); else if (k.startsWith('bai-')) lessonView(k); else if (k.startsWith('tap-')) practice(k.slice(4)); else if (k === 'ban-nhac') songsView(); else if (k === 'dan-tu-do') free(); else home();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);

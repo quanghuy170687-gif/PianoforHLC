@@ -9,18 +9,18 @@ export function listen(cb) { listeners.add(cb); return () => listeners.delete(cb
 export function onStatus(cb) { statusListeners.add(cb); return () => statusListeners.delete(cb); }
 export function notifyStatus(k) { input.onstatus(k); statusListeners.forEach(f => f(k)); }
 export function emit(type, midi, vel = 0.75, src = 'touch') {
-  if (type === 'on') { if (src !== 'mic' && !(src === 'midi' && input.midiSilent)) piano.on(midi, vel); }
-  else piano.off(midi);
+  if (type === 'on') { if (src !== 'mic' && !(src === 'midi' && input.midiSilent)) (input.voice || piano).on(midi, vel); }
+  else (input.voice || piano).off(midi);
   listeners.forEach(f => f({ type, midi, vel, src }));
 }
-export const input = { midiSilent: false, midiBusy: '', midiLast: null, midiNames: [], mic: false, onstatus: () => {}, remap: null, octave: 60 };
+export const input = { midiSilent: false, midiBusy: '', midiLast: null, midiNames: [], mic: false, onstatus: () => {}, remap: null, voice: null, nokeys: false, octave: 60 };
 
 /* Bàn phím máy tính: hàng A S D F... là phím trắng, hàng Q W E... là phím đen */
 const CODES = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY', 'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon'];
 export const PCKEYS = CODES.map(c => (c === 'Semicolon' ? ';' : c.slice(3)));
 const down = new Map();
 addEventListener('keydown', e => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+  if (input.nokeys || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
   if (e.code === 'KeyZ' || e.code === 'KeyX') { input.octave = Math.min(84, Math.max(24, input.octave + (e.code === 'KeyZ' ? -12 : 12))); notifyStatus('octave'); return; }
   const i = CODES.indexOf(e.code); if (i < 0 || down.has(e.code)) return;
   e.preventDefault(); piano.resume();
@@ -80,6 +80,8 @@ export async function startMic() {
   mic = { stream, src, an, buf: new Float32Array(N), hist: new Map(), last: 0 }; input.mic = true; notifyStatus('mic');
 }
 export function stopMic() { micReq++; if (!mic) return; mic.stream.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic = null; input.mic = false; notifyStatus('mic'); }
+/** Đoạn âm thanh mới nhất từ micro, dùng cho máy lên dây. */
+export function micBuffer() { if (!mic) return null; mic.an.getFloatTimeDomainData(mic.buf); return mic.buf; }
 /** Gọi đều mỗi khung hình với các nốt đang chờ; phát sự kiện 'on' khi nghe thấy nốt vừa được gõ. */
 export function pollMic(expected) {
   if (!mic) return;

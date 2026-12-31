@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { SONGS, song } from '../js/songs.js';
 import { songXml, parseLine, chord, decodeText, isBlack } from '../js/score.js';
 import { LESSONS } from '../js/lessons.js';
+import { GSONGS, CHORDS, loadSong, midiOf } from '../js/g-data.js';
+import { GLESSONS } from '../js/g-lessons.js';
 
 // 1. Mọi bài nhạc hợp lệ về trường độ, hai tay bằng số ô, không trùng ID, không đụng cùng phím cùng lúc giữa 2 tay
 assert.equal(new Set(SONGS.map(s => s.id)).size, SONGS.length, 'Trùng ID bài nhạc');
@@ -78,4 +80,18 @@ assert.equal(chord([60, 62, 64, 67]), 'Cadd9');
 const u16 = new Uint8Array([0xff, 0xfe, ...[...'<?xml version="1.0" encoding="UTF-16"?><a/>'].flatMap(c => [c.charCodeAt(0), 0])]);
 assert.equal(decodeText(u16), '<?xml version="1.0"?><a/>');
 
-console.log(`Đạt: ${SONGS.length} bài nhạc, ${LESSONS.length} bài học và kiểm tra nhạc lý/lõi`);
+// 6. Guitar: hợp âm đúng nốt, dây trầm là nốt gốc, bài hát đủ ô nhịp, nốt nằm trong tầm tay, bài học trỏ đúng bài
+const ROOT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, KIND = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11] };
+for (const c of Object.values(CHORDS)) {
+  const pcs = new Set(c.strs.map(s => midiOf(s, c.f[s]) % 12)), want = KIND[c.name.slice(1)].map(x => (x + ROOT[c.name[0]]) % 12);
+  assert.deepEqual([...pcs].sort(), [...want].sort(), 'Hợp âm sai nốt: ' + c.name);
+  assert.equal(midiOf(c.bass, c.f[c.bass]) % 12, ROOT[c.name[0]], 'Dây trầm không phải nốt gốc: ' + c.name);
+}
+for (const s of GSONGS) {
+  const r = loadSong(s.id); assert.ok(r.ev.length, s.id);
+  if (r.mel.length) assert.ok(Math.max(...r.mel.map(m => m.bar)) < r.bars && Math.max(...r.mel.map(m => m.bar)) >= r.bars - 2, `${s.id}: giai điệu và phần đệm lệch số ô`);
+  for (const e of r.ev) for (const n of e.notes) assert.ok(n.f >= 0 && n.f <= 5 && n.g <= 4, `${s.id}: ngoài tầm tay`);
+}
+for (const l of GLESSONS) for (const st of l.steps) { if (st.song) assert.ok(loadSong(st.song), `${l.id}: thiếu bài ${st.song}`); for (const c of [st.chord, ...(st.chords || [])]) if (c) assert.ok(CHORDS[c], `${l.id}: thiếu hợp âm ${c}`); }
+
+console.log(`Đạt: ${SONGS.length} bài nhạc, ${LESSONS.length} bài học piano, ${GSONGS.length} bài và ${GLESSONS.length} bài học guitar, ${Object.keys(CHORDS).length} hợp âm`);

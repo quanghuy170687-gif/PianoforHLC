@@ -42,3 +42,21 @@ export function noteScore(S, midi, rate) {
   });
   return { hit: (first || hs.length === 4) && ok >= [0, 1, 1, 2, 3][hs.length], level };
 }
+/** Cao độ (Hz) của một nốt đơn, tìm bằng tự tương quan chuẩn hóa; trả về 0 khi quá nhỏ hoặc không rõ nốt. */
+export function pitchHz(x, rate, lo = 62, hi = 420) {
+  const D = 4, n = Math.floor(x.length / D), y = new Float32Array(n), r = rate / D; let e = 0;
+  for (let i = 0; i < n; i++) { let a = 0; for (let k = 0; k < D; k++) a += x[i * D + k]; y[i] = a / D; e += y[i] * y[i]; }
+  if (Math.sqrt(e / n) < 0.0025) return 0;
+  const a = Math.floor(r / hi), b = Math.ceil(r / lo), c = new Float32Array(b + 2), w = n - b - 2;
+  for (let t = a - 1; t <= b + 1; t++) { let s = 0, m = 0; for (let i = 0; i < w; i++) { s += y[i] * y[i + t]; m += y[i] * y[i] + y[i + t] * y[i + t]; } c[t] = 2 * s / (m || 1); }
+  let top = 0; for (let t = a; t <= b; t++) if (c[t] > top) top = c[t];
+  if (top < 0.86) return 0;
+  for (let t = a; t <= b; t++) if (c[t] > top * 0.93 && c[t] >= c[t - 1] && c[t] >= c[t + 1]) { // đỉnh đầu tiên đủ cao là chu kỳ cơ bản
+    // tinh chỉnh ở tần số mẫu gốc để đo được tới một phần trăm nửa cung
+    let bt = 0, bv = -2; const v = [];
+    for (let k = (t - 1.5) * D | 0; k <= (t + 1.5) * D; k++) { let s = 0, m = 0; for (let i = 0; i < w * D; i += 2) { s += x[i] * x[i + k]; m += x[i] * x[i] + x[i + k] * x[i + k]; } v[k] = 2 * s / (m || 1); if (v[k] > bv) { bv = v[k]; bt = k; } }
+    const p = v[bt - 1], q = v[bt + 1]; const d = p === undefined || q === undefined ? 0 : (p - q) / (2 * (p - 2 * bv + q) || 1);
+    return rate / (bt + d);
+  }
+  return 0;
+}

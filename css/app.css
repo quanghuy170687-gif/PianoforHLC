@@ -115,9 +115,27 @@ html,body,button,a,label,select,input,.player,.kb,.key,.falls,.sheetbox{touch-ac
 button,.kb,.player,.lhead,.phead,.top{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 @media(pointer:coarse){select,input:not([type=range]):not([type=checkbox]){font-size:16px}}
 
+/* chọn loại đàn và phần guitar */
+.choose{flex:1;display:flex;flex-direction:column;background:linear-gradient(var(--deep),var(--felt));color:#fff;padding:clamp(20px,5vh,56px) clamp(16px,4vw,56px)}
+.choose h1{font-size:clamp(26px,4.2vw,46px);font-weight:800;margin-bottom:clamp(16px,3.5vh,36px)}
+.insts{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,28px);max-height:620px}
+.inst{display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:14px;overflow:hidden;text-decoration:none}.inst:hover .cta,.inst:focus-visible .cta{background:var(--felt);border-color:var(--felt)}
+.art{flex:1;min-height:0;display:grid;align-items:center;overflow:hidden}.art svg{display:block;width:100%;height:100%}.pn .art{background:#120606;align-items:start}.gt .art{background:#efe2cf;padding:3%}
+.it{display:grid;gap:6px;justify-items:start;padding:clamp(14px,2vw,26px)}.it b{font-size:clamp(24px,2.8vw,34px);line-height:1.15}.it>span:not(.cta){color:var(--mut);min-height:3.2em}
+.top nav .swap{margin-left:6px;opacity:1;text-decoration:underline;text-underline-offset:4px}
+.gboard{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}.gb{height:clamp(180px,24vw,280px)}
+body[data-v=gtap]{height:100dvh;overflow:hidden}.gp .kbwrap{height:clamp(180px,34dvh,320px)}.gp .mid{min-height:130px}.ghint{color:var(--mut);font-size:14px;margin-left:auto}
+.cf{display:flex;justify-content:center;gap:20px}.cf figure{margin:0;flex:0 1 210px;text-align:center}.cf figcaption{font-weight:700;font-size:20px}
+.gchords{flex:1;display:flex;flex-direction:column}.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;padding:18px 20px;flex:1;align-content:start}.cgrid button{display:grid;justify-items:center;border:2px solid var(--line);border-radius:10px;background:#fff;padding:8px 6px 4px;font-weight:700;font-size:18px}.cgrid button svg{width:100%;max-width:112px;display:block}.cgrid [aria-pressed=true]{border-color:var(--red);background:#fbeaec}
+.gcd{position:sticky;bottom:0;background:linear-gradient(var(--deep),var(--felt));color:#fff}.gcd>div:first-child{display:flex;align-items:baseline;gap:18px;padding:8px 20px;flex-wrap:wrap}.gcd .fnote{font-size:32px}.gcd .fsub{min-height:0;margin:0}.gcd .kbwrap{height:clamp(170px,28dvh,260px)}
+.tuner{width:100%;max-width:640px;margin:20px auto 0;display:grid;gap:14px;justify-items:center;text-align:center}.tn{font-size:34px;font-weight:800;line-height:1.2}.tt{min-height:3.2em}
+.tm{position:relative;width:100%;height:46px;border-radius:8px;background:linear-gradient(90deg,#e9b8b8,#f3e2b8 35%,#bfe3b0 46%,#bfe3b0 54%,#f3e2b8 65%,#e9b8b8)}.tm span{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ink)}.tm i{position:absolute;top:-5px;bottom:-5px;width:8px;margin-left:-4px;left:50%;border-radius:4px;background:var(--red);transition:left .12s}.tm i.ok{background:var(--ok)}
+.tstr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%}.tstr button{border:2px solid var(--line);border-radius:10px;background:#fff;padding:8px 2px;font-size:13px;color:var(--mut)}.tstr b{display:block;font-size:20px;color:var(--ink)}.tstr [aria-pressed=true]{border-color:var(--red)}.tstr .ok{border-color:var(--ok);background:#e8f5e4}
+@media(max-width:600px){.insts{grid-template-columns:minmax(0,1fr);max-height:none}.art{min-height:120px}.it>span:not(.cta){min-height:0}.gp .kbwrap{height:30dvh}.cgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px}.top nav a{padding:6px 8px}.top nav .swap{margin-left:auto}.gcd>div:first-child{padding:4px 12px;gap:4px 12px}.gcd .fsub{font-size:14px}.ghint{display:none}}
+
 /* điện thoại xoay ngang */
 @media(max-height:500px) and (orientation:landscape){
-body[data-v=tap] .top,body[data-v=bai] .top{display:none}
+body[data-v=tap] .top,body[data-v=bai] .top,body[data-v=gtap] .top,body[data-v=g] .top{display:none}
 .top{min-height:42px;flex-wrap:nowrap;padding-bottom:0}.top nav{order:0;width:auto}
 .phead{flex-wrap:nowrap;overflow-x:auto;padding:2px 10px;scrollbar-width:none}.phead h1{display:none}.phead .back,.lhead .back{flex:none}.phead>span{display:none}.coach{margin-left:auto;flex:none;max-width:none}
 .pbar{flex-wrap:nowrap;overflow-x:auto;padding:2px 10px;scrollbar-width:none}
@@ -139,4 +157,9 @@ body.playing .pbar{position:absolute;left:8px;bottom:calc(var(--kb) + 8px);z-ind
 .ask,.two .ask{font-size:24px!important}.qnote svg{height:104px;width:auto}.fig svg{max-height:220px}.qnote{height:112px;overflow:hidden;padding:0 10px}
 .kbwrap.low{height:clamp(104px,39dvh,180px)}
 .free .kbwrap{height:clamp(130px,48dvh,220px)}.fmid{padding:6px 16px}.fnote{font-size:32px}.fsub{min-height:0;margin-top:2px;font-size:14px}
+.choose{padding:12px 16px}.choose h1{font-size:22px;margin-bottom:10px}.art{min-height:60px}.it{padding:8px 14px;gap:3px}.it b{font-size:20px}.it>span:not(.cta){min-height:0;font-size:13px;line-height:1.35}.it .cta{min-height:34px;padding:2px 16px}
+html:has(body[data-v=gtap]),html:has(body[data-v=g]),html:has(body[data-v=chon]){background:var(--deep)}
+.gp .kbwrap{height:var(--kb)}.gp .mid{min-height:0}:root:has(.gp){--kb:clamp(130px,49dvh,220px)}body.playing .gp .pbar{left:auto;right:8px}.gp .msg{right:auto;left:50%;transform:translateX(-50%)}.gp .msg[data-k=count]{transform:translate(-50%,-50%)}
+.practice:has(.gp) .phead{left:auto;right:96px;top:2px;bottom:auto;height:36px;padding:0;background:var(--soft);z-index:7}.gcd .kbwrap{height:44dvh}.cgrid{display:flex;overflow-x:auto;padding:4px 12px;gap:6px;flex:none}.cgrid button{flex:none;width:70px;font-size:13px;line-height:1.2;padding:2px}.cgrid svg{max-height:62px}.gcd{flex:1;display:flex;flex-direction:column}.gcd>div:first-child{flex:1;padding:0 14px;align-items:center;flex-wrap:nowrap}.gcd .fnote{font-size:22px}
+.fig.cf svg{max-height:104px}.k-chord .read{padding:0 16px}.ghint{display:none}.k-tune .read p{margin:0}.k-tune .read h2{display:none}.k-tune .tuner{gap:4px}body[data-v=guitar] .songs:has(.tuner){padding-top:6px;padding-bottom:6px}body[data-v=guitar] .songs:has(.tuner)>h1{display:none}.tuner{margin-top:4px;gap:6px}.tuner>.cta,.tuner>.alt{min-height:36px;padding:2px 18px}.tn{font-size:22px}.tt{min-height:0}.tm{height:28px}.tstr button{padding:2px}
 }
