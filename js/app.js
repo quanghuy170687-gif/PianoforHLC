@@ -1,5 +1,5 @@
 import { piano, asset } from './audio.js';
-import { input, listen, onStatus, notifyStatus, connectMidi, startMic, stopMic } from './input.js';
+import { input, listen, onStatus, notifyStatus, connectMidi, midiPermission, startMic, stopMic } from './input.js';
 import { Keyboard } from './keyboard.js';
 import { Player, h } from './player.js';
 import { Sheet } from './sheet.js';
@@ -184,9 +184,12 @@ function free() {
 /* ---------- Hộp thoại ---------- */
 function dialog(title, ...c) { dlg.replaceChildren(h('h2', {}, title), ...c, h('div', { class: 'row end' }, btn('Đóng', () => dlg.close(), 'cta'))); if (!dlg.open) dlg.showModal(); }
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+const midiCheck = () => input.midiBusy ? `Không mở được cổng của ${input.midiBusy}. Hãy đóng phần mềm khác đang dùng đàn (Synthesia, FL Studio, Cubase...), rồi bấm Tìm lại đàn.` : input.midiLast !== null ? `Đã nhận phím ${noteName(input.midiLast)}${Math.floor(input.midiLast / 12) - 1}. Đàn hoạt động tốt.` : 'Bấm thử một phím trên đàn. Nếu dòng này không đổi thì phần mềm chưa nhận được tín hiệu.';
+onStatus(k => { if (k === 'midi' || k === 'midinote') { const e = document.getElementById('midichk'); if (e) e.textContent = midiCheck(); } });
 function devices(err = '') {
   dialog('Kết nối đàn', err ? h('p', { class: 'err' }, err) : '',
-    h('h3', {}, 'Đàn điện, đàn điện tử có cổng USB hoặc Bluetooth'), h('p', {}, input.midiNames.length ? `Đã kết nối: ${input.midiNames.join(', ')}` : 'Cắm cáp USB từ đàn vào máy, bật đàn rồi bấm nút dưới. Dùng Chrome hoặc Edge; Safari trên iPhone và iPad chưa hỗ trợ.'),
+    h('h3', {}, 'Đàn điện, đàn điện tử có cổng USB hoặc Bluetooth'), h('p', {}, input.midiNames.length ? `Máy đã thấy: ${input.midiNames.join(', ')}` : 'Cắm cáp USB từ đàn vào máy, bật đàn rồi bấm nút dưới. Dùng Chrome hoặc Edge; Safari trên iPhone và iPad chưa hỗ trợ.'),
+    input.midiNames.length ? h('p', { id: 'midichk', class: 'chk' }, midiCheck()) : '',
     h('div', { class: 'row' }, btn(input.midiNames.length ? 'Tìm lại đàn' : 'Kết nối đàn MIDI', async () => { try { await connectMidi(); devices(input.midiNames.length ? '' : 'Chưa thấy đàn nào. Kiểm tra cáp, bật nguồn đàn rồi thử lại.'); } catch (e) { devices(e.message); } }, 'alt')),
     h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: !!store.midiSilent, onchange: e => { store.midiSilent = e.target.checked; input.midiSilent = store.midiSilent; save(); } }), 'Đàn của tôi tự phát tiếng, phần mềm không cần phát thêm'),
     h('h3', {}, 'Đàn cơ, nghe qua micro'), h('p', {}, input.mic ? 'Đang nghe qua micro.' : 'Đặt máy gần đàn, phòng yên tĩnh. Micro nhận tốt nốt đơn và hợp âm ở quãng giữa; nốt rất trầm hoặc đánh nhanh có thể bị sót. Nốt bấm thừa không bị trừ điểm.'),
@@ -213,3 +216,5 @@ function route() {
 addEventListener('hashchange', route);
 addEventListener('pointerdown', () => piano.resume(), { capture: true });
 piano.volume = store.volume; piano.init(); route();
+// Lần trước đã cho phép thì tự nối lại đàn, không cần bấm nút mỗi lần mở trang
+if (navigator.requestMIDIAccess) midiPermission().then(s => { if (s === 'granted') connectMidi().catch(() => {}); });

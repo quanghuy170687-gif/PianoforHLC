@@ -13,7 +13,7 @@ export function emit(type, midi, vel = 0.75, src = 'touch') {
   else piano.off(midi);
   listeners.forEach(f => f({ type, midi, vel, src }));
 }
-export const input = { midiSilent: false, midiNames: [], mic: false, onstatus: () => {}, remap: null, octave: 60 };
+export const input = { midiSilent: false, midiBusy: '', midiLast: null, midiNames: [], mic: false, onstatus: () => {}, remap: null, octave: 60 };
 
 /* Bàn phím máy tính: hàng A S D F... là phím trắng, hàng Q W E... là phím đen */
 const CODES = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY', 'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon'];
@@ -31,22 +31,32 @@ addEventListener('keyup', e => release(e.code));
 addEventListener('blur', () => [...down.keys()].forEach(release));
 
 /* Đàn điện qua cáp USB hoặc Bluetooth */
+export const midiPermission = () => navigator.permissions?.query({ name: 'midi' }).then(p => p.state).catch(() => '') ?? Promise.resolve('');
 export async function connectMidi() {
   if (!navigator.requestMIDIAccess) throw new Error('Trình duyệt này không hỗ trợ đàn MIDI. Hãy dùng Chrome hoặc Edge trên máy tính hay Android.');
   let acc;
-  try { acc = await navigator.requestMIDIAccess(); } catch { throw new Error('Trình duyệt chưa cho phép dùng thiết bị MIDI. Hãy bấm Cho phép khi được hỏi.'); }
+  try { acc = await navigator.requestMIDIAccess(); }
+  catch {
+    const st = await midiPermission();
+    throw new Error(st === 'denied'
+      ? 'Trình duyệt đang chặn đàn MIDI trên trang này. Hãy mở trang bằng Chrome hoặc Edge (không mở trong ứng dụng khác). Nếu đã dùng Chrome hoặc Edge: bấm biểu tượng bên trái địa chỉ trang, cho phép Thiết bị MIDI, rồi tải lại trang.'
+      : 'Trình duyệt chưa cho phép dùng đàn MIDI. Hãy bấm Kết nối lại và chọn Cho phép khi được hỏi.');
+  }
   const hook = () => {
-    input.midiNames = [];
+    input.midiNames = []; input.midiBusy = '';
     acc.inputs.forEach(i => {
       if (i.state === 'disconnected') { i.onmidimessage = null; return; }
       input.midiNames.push(i.name || 'Đàn MIDI');
       i.onmidimessage = ({ data }) => {
         if (!data || data.length < 2) return;
+        if ((data[0] & 0xf0) === 0x90 && data[2] > 0 && input.midiLast !== data[1]) { input.midiLast = data[1]; notifyStatus('midinote'); }
         const cmd = data[0] & 0xf0;
         if (cmd === 0x90 && data[2] > 0) { piano.resume(); emit('on', data[1], data[2] / 127, 'midi'); }
         else if (cmd === 0x80 || cmd === 0x90) emit('off', data[1], 0, 'midi');
         else if (cmd === 0xB0 && data[1] === 64 && !input.midiSilent) piano.setPedal(data[2] >= 64);
       };
+      // Windows chỉ cho một phần mềm dùng cổng MIDI: nếu phần mềm khác đang giữ thì mở cổng sẽ báo lỗi
+      i.open?.().catch(() => { input.midiBusy = i.name || 'Đàn MIDI'; notifyStatus('midi'); });
     });
     notifyStatus('midi');
   };

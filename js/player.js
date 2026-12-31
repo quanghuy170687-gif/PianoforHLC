@@ -217,11 +217,12 @@ export class Player {
 
   onInput(e) {
     this.kb.press(e.midi, e.type === 'on');
-    if (e.type !== 'on' || this.mode === 'demo') return;
+    if (e.type !== 'on') return;
+    if (this.mode === 'demo') { this.say('Đang ở chế độ Nghe mẫu nên không chấm phím. Chọn "Chờ bấm đúng" để tập.'); return; }
     if (!this.playing) {
       const tg0 = this.target();
       const leadAccomp = store.accomp && !input.mic && tg0 && this.others.some(o => !o.on && o.s0 < tg0.s - 1e-3);
-      if (this.mode === 'wait' && this.res.hidden && !leadAccomp && tg0?.n.some(n => n.midi === e.midi && !n.st)) this.play(); else return;
+      if (this.mode === 'wait' && this.res.hidden && !leadAccomp && tg0?.n.some(n => n.midi === e.midi && !n.st)) this.play(); else { if (this.res.hidden) this.say(this.mode === 'tempo' || leadAccomp ? 'Bấm "Bắt đầu" để vào bài.' : `Bài bắt đầu bằng nốt ${this.nm(tg0?.n.find(n => !n.st)?.midi ?? e.midi)}. Bấm đúng phím đó hoặc bấm "Bắt đầu".`); return; }
     }
     if (this.mode === 'wait') {
       const g = this.target(); if (!g) return;
